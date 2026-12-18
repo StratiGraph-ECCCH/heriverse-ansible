@@ -38,13 +38,30 @@
     #
     # `handle_path` — which STRIPS — because here the source is a DIRECTORY of
     # built files whose paths start at its root, not a dev server with a base.
-    # `try_files` is what makes each door open on its own page: the editor is one
-    # self-contained `index.html` (it also opens from `file://`, which is a
-    # product property of that build), the reader is a shell plus `assets/`.
+    # `file_server` with its `index` is what makes each door open on its own
+    # page: the editor is one self-contained `index.html` (it also opens from
+    # `file://`, which is a product property of that build), the reader is a
+    # shell plus `assets/` that its `./` base resolves against the door.
+    #
+    # NO FALLBACK, on purpose (MICRO-PT64, 18 December 2026). Until then each
+    # door had `try_files {path} /index.html` (or `/reader.html`): a module that
+    # is missing then answers 200 with the page's HTML, the browser refuses it
+    # as a script and the page stays BLANK, with nothing in the log. Neither
+    # page routes on the client by path, so the fallback bought nothing; now a
+    # missing file is a 404, as in EMStudio's `docs/deploy-node.md` (route c).
+    #
+    # Without the slash the door belongs to no `handle_path` here and would fall
+    # through to `/em/*` — StratiGraph Server. A 308 instead, RELATIVE
+    # (`/em/studio` → `studio/`): the browser resolves it against the address it
+    # sees, so a prefix put in front by another proxy is not lost.
+    redir /em/studio studio/ 308
+    redir /em/read read/ 308
+
     handle_path /em/studio/* {
         root * {{ em_studio_dist }}
-        try_files {path} /index.html
-        file_server
+        file_server {
+            index index.html
+        }
     }
 
     # The READER, its own address and its own verb: `/em/read/` is where somebody
@@ -52,8 +69,9 @@
     # Two doors, two verbs — the rule the front door's three cards follow.
     handle_path /em/read/* {
         root * {{ em_studio_dist }}
-        try_files {path} /reader.html
-        file_server
+        file_server {
+            index reader.html
+        }
     }
 {% endif %}
 {% if em_server_enabled | default(false) %}
