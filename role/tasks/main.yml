@@ -137,6 +137,32 @@
     - em_catalog_reader_dist | default('') | length > 0
     - not em_catalog_reader_shell.stat.exists
 
+# MICRO-PT70 (E.D., 18 Dec 2026) · the twin check for `em_studio_dist`: the
+# folder Caddy serves at `/em/studio/` (index.html, the editor) and `/em/read/`
+# (reader.html, the reader). Without the two pages Caddy answers 404 at both
+# doors (no fallback since MICRO-PT64) and nobody says it at deploy time. The
+# same `stat` + `fail` as the reader's check above.
+- name: Look for the two pages of the dist named by em_studio_dist
+  ansible.builtin.stat:
+    path: "{{ em_studio_dist }}/{{ item }}"
+  loop: [index.html, reader.html]
+  register: em_studio_shells
+  when: em_studio_dist | default('') | length > 0
+
+- name: Refuse to deploy an EMStudio that is not on this host
+  ansible.builtin.fail:
+    msg: >-
+      em_studio_dist is {{ em_studio_dist }}, but
+      {{ em_studio_shells.results | rejectattr('stat.exists') | map(attribute='item') | join(' and ') }}
+      {{ 'is' if (em_studio_shells.results | rejectattr('stat.exists') | list | length) == 1 else 'are' }}
+      not there. Build EMStudio web with `npm run build:all` (the editor and the
+      reader, see EMStudio's docs/deploy-node.md) and copy the WHOLE dist/
+      (index.html, reader.html and assets/) to that path — or leave the variable
+      empty, which serves no EMStudio route at all.
+  when:
+    - em_studio_dist | default('') | length > 0
+    - em_studio_shells.results | rejectattr('stat.exists') | list | length > 0
+
 # ───────────────────────────────────────────────────────────────────────────────
 # THE REALM THIS ROLE DOES NOT OWN — asserted, never written.
 #
