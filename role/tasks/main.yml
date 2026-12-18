@@ -155,7 +155,7 @@
       em_studio_dist is {{ em_studio_dist }}, but
       {{ em_studio_shells.results | rejectattr('stat.exists') | map(attribute='item') | join(' and ') }}
       {{ 'is' if (em_studio_shells.results | rejectattr('stat.exists') | list | length) == 1 else 'are' }}
-      not there. Build EMStudio web with `npm run build:all` (the editor and the
+      not there. Build EMStudio web with `npm run build:web` (the editor and the
       reader, see EMStudio's docs/deploy-node.md) and copy the WHOLE dist/
       (index.html, reader.html and assets/) to that path — or leave the variable
       empty, which serves no EMStudio route at all.
